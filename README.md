@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PhishGuard - Phishing Email Detector
 > ICT932 Cybersecurity Assessment 3
 
@@ -74,3 +75,7 @@ Open: http://localhost:5000
 cd backend
 pytest tests/ -v
 ```
+=======
+# phishing-email-detector
+A Flask-based phishing email detection tool with RBAC, 2FA,  URL analysis, pattern matching, and risk scoring. Built with DevSecOps practices.
+>>>>>>> d88f4b90884a02cd636954c0779193899a81741f
