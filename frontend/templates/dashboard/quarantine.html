@@ -1,0 +1,35 @@
+<!-- frontend/templates/dashboard/quarantine.html -->
+{% extends "base.html" %}{% block title %}— Quarantine{% endblock %}
+{% block content %}
+<div class="page-hdr">
+  <div><h1 class="ptitle">🔒 Quarantine</h1>
+    <p class="psub">High-risk emails held for admin review before release</p></div>
+</div>
+<div class="card">
+  {% if quarantined %}
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Analysis</th><th>Quarantined At</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for q in quarantined %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td><a href="{{ url_for('dashboard.results', aid=q.analysis_id|string) }}" class="bl">
+          View Analysis #{{ loop.index }}</a></td>
+        <td class="muted">{{ q.quarantined_at.strftime('%d %b %Y %H:%M') if q.quarantined_at else '' }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('dashboard.release', qid=q._id|string) }}"
+                style="display:inline;"
+                onsubmit="return confirm('Release this email from quarantine?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn bo bs" type="submit">Release ✓</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">✅ No emails currently in quarantine.</div>
+  {% endif %}
+</div>
+{% endblock %}

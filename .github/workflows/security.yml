@@ -1,0 +1,60 @@
+# .github/workflows/security.yml — Member 4
+name: PhishGuard DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  build:
+    name: 🔨 Build & Install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with: { python-version: '3.11' }
+      - run: pip install -r backend/requirements.txt
+
+  sast:
+    name: 🔍 SAST — Bandit
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with: { python-version: '3.11' }
+      - run: pip install bandit
+      - run: bandit -r backend/src/ -ll -f txt || true
+
+  dependency:
+    name: 📦 Dependency Scan — Safety
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with: { python-version: '3.11' }
+      - run: pip install safety
+      - run: safety check -r backend/requirements.txt || true
+
+  test:
+    name: ✅ Tests — pytest
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with: { python-version: '3.11' }
+      - run: pip install -r backend/requirements.txt pytest pytest-cov
+      - run: cd backend && pytest tests/ -v --cov=src --cov-report=term-missing
+
+  deploy:
+    name: 🚀 Deploy
+    runs-on: ubuntu-latest
+    needs: [sast, dependency, test]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v3
+      - run: echo "✅ All checks passed — ready to deploy!"

@@ -1,0 +1,41 @@
+<!-- frontend/templates/dashboard/analyse.html -->
+{% extends "base.html" %}{% block title %}— Analyse{% endblock %}
+{% block content %}
+<div class="page-hdr">
+  <div><h1 class="ptitle">🔍 Analyse Email</h1>
+    <p class="psub">Upload a .eml file or paste raw email text for instant phishing detection</p></div>
+</div>
+<div class="card" style="max-width:780px;">
+  <form method="POST" enctype="multipart/form-data" id="analyseForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <!-- Upload Zone -->
+    <div class="drop-zone" id="dropZone">
+      <div style="font-size:2.4em;margin-bottom:8px;">📨</div>
+      <p style="font-weight:600;margin-bottom:4px;">Drop .eml file here</p>
+      <p class="muted" style="font-size:.85em;">or click to browse</p>
+      <input type="file" name="email_file" id="fileInput" accept=".eml,.txt" style="display:none;">
+      <p id="fileName" style="margin-top:8px;font-size:.82em;color:var(--green);"></p>
+    </div>
+    <div class="divider"><span>OR</span></div>
+    <div class="fg">
+      <label>Paste Raw Email Text</label>
+      <textarea class="fi" name="email_text" rows="10"
+        placeholder="Paste full email content here including headers (From:, Subject:, Date:, etc.)..."></textarea>
+    </div>
+    <button class="btn bp bfull" type="submit" id="submitBtn">🔍 Run Analysis</button>
+  </form>
+</div>
+
+<!-- What we check -->
+<div class="card info-box" style="max-width:780px;">
+  <h3 style="margin-bottom:14px;font-size:.95em;">🔎 What PhishGuard checks:</h3>
+  <div class="check-grid">
+    <div class="ck">🔗 <strong>URL Analysis</strong><br><span class="muted">Suspicious domains, shorteners, raw IPs</span></div>
+    <div class="ck">📋 <strong>Header Analysis</strong><br><span class="muted">Spoofed senders, SPF failures, Reply-To mismatch</span></div>
+    <div class="ck">🔑 <strong>Keyword Matching</strong><br><span class="muted">Urgency, financial terms, credential requests</span></div>
+    <div class="ck">📎 <strong>Attachment Check</strong><br><span class="muted">Dangerous file types, double extensions</span></div>
+    <div class="ck">🤖 <strong>AI Explanation</strong><br><span class="muted">Plain-English summary of findings</span></div>
+    <div class="ck">🧠 <strong>ML Classifier</strong><br><span class="muted">Machine learning prediction (if trained)</span></div>
+  </div>
+</div>
+{% endblock %}

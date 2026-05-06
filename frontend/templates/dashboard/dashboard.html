@@ -1,0 +1,56 @@
+<!-- frontend/templates/dashboard/dashboard.html -->
+{% extends "base.html" %}{% block title %}— Dashboard{% endblock %}
+{% block content %}
+<div class="page-hdr">
+  <div><h1 class="ptitle">Dashboard</h1>
+    <p class="psub">Welcome back, {{ current_user.username }} 👋</p></div>
+  <a href="{{ url_for('dashboard.analyse') }}" class="btn bp">+ Analyse Email</a>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats">
+  <div class="stat-card"><div class="si">📧</div><div class="sn">{{ total }}</div><div class="sl">Total Analysed</div></div>
+  <div class="stat-card sc-red">  <div class="si">🔴</div><div class="sn">{{ red }}</div>   <div class="sl">High Risk</div></div>
+  <div class="stat-card sc-yellow"><div class="si">🟡</div><div class="sn">{{ yellow }}</div><div class="sl">Suspicious</div></div>
+  <div class="stat-card sc-green"> <div class="si">🟢</div><div class="sn">{{ green }}</div> <div class="sl">Safe</div></div>
+</div>
+
+<!-- History Table -->
+<div class="card">
+  <div class="card-hdr">
+    <h2 class="ctitle">Analysis History</h2>
+    <a href="{{ url_for('dashboard.export_csv') }}" class="btn bo">⬇ Export CSV</a>
+  </div>
+  <table class="tbl">
+    <thead>
+      <tr><th>#</th><th>Subject</th><th>Sender</th><th>Risk</th><th>Score</th><th>URLs</th><th>Date</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for a in analyses %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td>{{ (a.email_subject or 'N/A')[:45] }}</td>
+        <td class="muted">{{ (a.email_sender or 'N/A')[:35] }}</td>
+        <td>
+          <span class="badge {{ 'badge-red' if a.risk_level=='RED' else ('badge-yellow' if a.risk_level=='YELLOW' else 'badge-green') }}">
+            {{ '🔴' if a.risk_level=='RED' else ('🟡' if a.risk_level=='YELLOW' else '🟢') }} {{ a.risk_level }}
+          </span>
+        </td>
+        <td>
+          <div class="sbar"><div class="sfill sf-{{ a.risk_level.lower() }}" style="width:{{ a.risk_score }}%"></div></div>
+          <small>{{ a.risk_score }}/100</small>
+        </td>
+        <td class="muted">{{ a.suspicious_url_count }}/{{ a.url_count }}</td>
+        <td class="muted">{{ a.analysed_at.strftime('%d %b %y') if a.analysed_at else '' }}</td>
+        <td>
+          <a href="{{ url_for('dashboard.results', aid=a._id|string) }}" class="bl">View</a>
+          <a href="{{ url_for('dashboard.export_pdf', aid=a._id|string) }}" class="bl">PDF</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty">No analyses yet. <a href="{{ url_for('dashboard.analyse') }}">Analyse your first email →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

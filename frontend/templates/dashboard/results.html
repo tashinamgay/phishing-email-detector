@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}— Results{% endblock %}
+{% block content %}
+
+<div class="page-hdr">
+  <div>
+    <h1 class="ptitle">Analysis Results</h1>
+    <p class="psub">
+      {{ record.email_subject or 'Unknown Subject' }} —
+      {{ record.analysed_at.strftime('%d %b %Y %H:%M') if record.analysed_at else '' }}
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{{ url_for('dashboard.export_pdf', aid=aid) }}" class="btn bo">⬇ PDF</a>
+    <a href="{{ url_for('dashboard.index') }}" class="btn bo">← Back</a>
+  </div>
+</div>
+
+<div class="risk-banner rb-{{ record.risk_level.lower() }}">
+  <div style="display:flex;align-items:center;gap:16px;">
+    <span style="font-size:2.8em;">
+      {{ '🔴' if record.risk_level=='RED' else ('🟡' if record.risk_level=='YELLOW' else '🟢') }}
+    </span>
+    <div>
+      {% if record.risk_level == 'RED' %}
+        <div class="rl">HIGH RISK — Likely Phishing</div>
+        <div class="rd">Do NOT click links or open attachments. Delete immediately.</div>
+      {% elif record.risk_level == 'YELLOW' %}
+        <div class="rl">SUSPICIOUS — Handle With Caution</div>
+        <div class="rd">Some phishing indicators found. Verify sender before acting.</div>
+      {% else %}
+        <div class="rl">SAFE — No Major Threats Detected</div>
+        <div class="rd">No significant phishing indicators. Standard caution applies.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="score-circle sc-{{ record.risk_level.lower() }}">
+    <span class="sc-num">{{ record.risk_score }}</span>
+    <span class="sc-lbl">/100</span>
+  </div>
+</div>
+
+{% if record.ai_explanation %}
+<div class="card ai-box">
+  <h3 style="margin-bottom:10px;">🤖 AI Explanation</h3>
+  <p style="line-height:1.7;font-size:.92em;">{{ record.ai_explanation }}</p>
+</div>
+{% endif %}
+
+{% if record.ml_prediction %}
+<div class="card ml-box">
+  <h3 style="margin-bottom:10px;">🧠 ML Classifier Prediction</h3>
+  <p>Prediction: <strong>{{ record.ml_prediction.prediction | capitalize }}</strong>
+  (Confidence: {{ record.ml_prediction.confidence }}%)</p>
+</div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card">
+    <h3 class="ctitle">📧 Email Details</h3>
+    <table class="dtbl">
+      <tr><th>Subject</th><td>{{ record.email_subject or 'N/A' }}</td></tr>
+      <tr><th>Sender</th><td>{{ record.email_sender or 'N/A' }}</td></tr>
+      <tr><th>Total URLs</th><td>{{ record.url_count }}</td></tr>
+      <tr><th>Suspicious URLs</th>
+        <td class="{{ 'text-red' if record.suspicious_url_count > 0 else '' }}">
+          {{ record.suspicious_url_count }}
+        </td>
+      </tr>
+      <tr><th>Attachments</th><td>{{ record.attachment_count }}</td></tr>
+      <tr><th>Quarantined</th>
+        <td>{{ '🔒 Yes' if record.is_quarantined else '✅ No' }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 class="ctitle">📊 Detection Summary</h3>
+    {% set header_hits = [] %}
+    {% set url_hits = [] %}
+    {% set attach_hits = [] %}
+    {% set kw_hits = [] %}
+    {% for r in reasons %}
+      {% if '[HEADER]' in r %}{% set _ = header_hits.append(r) %}{% endif %}
+      {% if '[URL]' in r %}{% set _ = url_hits.append(r) %}{% endif %}
+      {% if '[ATTACHMENT]' in r %}{% set _ = attach_hits.append(r) %}{% endif %}
+      {% if '[KEYWORD' in r %}{% set _ = kw_hits.append(r) %}{% endif %}
+    {% endfor %}
+    <div class="breakdown">
+      <div class="brow">
+        <span>🔀 Header Spoofing</span>
+        <span class="{{ 'text-red' if header_hits|length > 0 else '' }}">
+          {{ header_hits|length }} finding(s)
+        </span>
+      </div>
+      <div class="brow">
+        <span>🔗 Suspicious URLs</span>
+        <span class="{{ 'text-red' if url_hits|length > 0 else '' }}">
+          {{ url_hits|length }} finding(s)
+        </span>
+      </div>
+      <div class="brow">
+        <span>📎 Attachment Threats</span>
+        <span class="{{ 'text-red' if attach_hits|length > 0 else '' }}">
+          {{ attach_hits|length }} finding(s)
+        </span>
+      </div>
+      <div class="brow">
+        <span>🔑 Keyword Matches</span>
+        <span class="{{ 'text-yellow' if kw_hits|length > 0 else '' }}">
+          {{ kw_hits|length }} finding(s)
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="ctitle">🔎 Full Detection Findings</h3>
+  {% if reasons %}
+  <ul class="findings">
+    {% for r in reasons %}
+    <li class="fi-item
+      {% if '[HEADER]' in r %}fi-header
+      {% elif '[URL]' in r %}fi-url
+      {% elif '[ATTACHMENT]' in r %}fi-attach
+      {% elif '[KEYWORD' in r %}fi-kw
+      {% else %}fi-pat{% endif %}">
+      <span class="fi-tag">
+        {% if '[HEADER]' in r %}HEADER
+        {% elif '[URL]' in r %}URL
+        {% elif '[ATTACHMENT]' in r %}ATTACHMENT
+        {% elif 'URGENCY' in r %}URGENCY
+        {% elif 'FINANCIAL' in r %}FINANCIAL
+        {% elif 'CREDENTIALS' in r %}CREDENTIALS
+        {% elif 'JOB_SCAM' in r %}JOB SCAM
+        {% else %}PATTERN{% endif %}
+      </span>
+      <span>{{ r.split('] ', 1)[-1] if ']' in r else r }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">✅ No suspicious indicators detected.</p>
+  {% endif %}
+</div>
+
+{% endblock %}
